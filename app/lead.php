@@ -83,3 +83,32 @@ function saveLead(PDO $connection, array $lead): bool
         return false;
     }
 }
+
+function deliverNewLead(PDO $connection, array $lead): void
+{
+    $attempt = $connection->prepare(
+        "UPDATE leads
+         SET attempts = attempts + 1, last_attempt_at = CURRENT_TIMESTAMP, create_started_at = CURRENT_TIMESTAMP
+         WHERE submission_id = ? AND status = 'saved' AND attempts = 0"
+    );
+    $attempt->execute([$lead['submission_id']]);
+    if ($attempt->rowCount() !== 1) {
+        return;
+    }
+
+    try {
+        $crmId = createBitrixLead($lead);
+    } catch (\Throwable $error) {
+        $reason = $error instanceof BitrixFailure ? $error->getMessage() : 'crm_internal_error';
+        $retry = $connection->prepare("UPDATE leads SET status = 'retry', last_error = ? WHERE submission_id = ?");
+        $retry->execute([$reason, $lead['submission_id']]);
+        return;
+    }
+
+    $sent = $connection->prepare(
+        "UPDATE leads
+         SET status = 'sent', crm_id = ?, sent_at = CURRENT_TIMESTAMP, create_started_at = NULL, last_error = NULL
+         WHERE submission_id = ?"
+    );
+    $sent->execute([$crmId, $lead['submission_id']]);
+}

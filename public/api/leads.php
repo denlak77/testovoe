@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require dirname(__DIR__, 2) . '/app/config.php';
 require dirname(__DIR__, 2) . '/app/lead.php';
+require dirname(__DIR__, 2) . '/app/bitrix.php';
 
 function respond(int $status, array $body): void
 {
@@ -52,12 +53,21 @@ if ($errors !== []) {
 }
 
 try {
-    $created = Test\saveLead(Test\database(), $lead);
+    $connection = Test\database();
+    $created = Test\saveLead($connection, $lead);
 } catch (Test\SubmissionConflict) {
     respond(409, ['message' => 'Заявка с предыдущими данными принята. Нажмите «Отправить заявку» ещё раз, чтобы отправить новую.']);
 } catch (Throwable $error) {
     error_log('Lead persistence failed (' . get_class($error) . ').');
     respond(500, ['message' => 'Не удалось принять заявку. Попробуйте ещё раз.']);
+}
+
+if ($created) {
+    try {
+        Test\deliverNewLead($connection, $lead);
+    } catch (Throwable $error) {
+        error_log('Saved lead delivery could not be recorded (' . get_class($error) . ').');
+    }
 }
 
 respond($created ? 201 : 200, ['message' => 'Заявка принята. Мы свяжемся с вами по указанным контактам.']);

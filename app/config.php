@@ -7,24 +7,33 @@ namespace Test;
 use PDO;
 use RuntimeException;
 
-function database(): PDO
+function setting(string $key, string $default = ''): string
 {
-    $envPath = dirname(__DIR__) . '/.env';
-    $settings = is_file($envPath) ? @parse_ini_file($envPath, false, INI_SCANNER_RAW) : [];
-    if ($settings === false) {
-        throw new RuntimeException('Invalid database configuration.');
+    $value = getenv($key);
+    if ($value !== false) {
+        return $value;
     }
 
-    $setting = static function (string $key, string $default = '') use ($settings): string {
-        $value = getenv($key);
-        return $value === false ? ($settings[$key] ?? $default) : $value;
-    };
+    static $settings = null;
+    if ($settings === null) {
+        $envPath = dirname(__DIR__) . '/.env';
+        $parsed = is_file($envPath) ? @parse_ini_file($envPath, false, INI_SCANNER_RAW) : [];
+        if ($parsed === false) {
+            throw new RuntimeException('Invalid application configuration.');
+        }
+        $settings = $parsed;
+    }
 
-    $host = $setting('DB_HOST', '127.0.0.1');
-    $port = $setting('DB_PORT', '3306');
-    $database = $setting('DB_NAME', 'test');
-    $user = $setting('DB_USER', 'test');
-    $password = $setting('DB_PASSWORD');
+    return $settings[$key] ?? $default;
+}
+
+function database(): PDO
+{
+    $host = setting('DB_HOST', '127.0.0.1');
+    $port = setting('DB_PORT', '3306');
+    $database = setting('DB_NAME', 'test');
+    $user = setting('DB_USER', 'test');
+    $password = setting('DB_PASSWORD');
     if ($password === '') {
         throw new RuntimeException('Database password is required.');
     }
