@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>Оставить заявку · test</title>
+    <link rel="stylesheet" href="assets/style.css">
+    <script src="assets/form.js" defer></script>
+</head>
+<body>
+    <main class="layout">
+        <section class="intro" aria-labelledby="title">
+            <h1 id="title">Оставить заявку</h1>
+            <p>Опишите ваш вопрос и укажите, как с вами связаться.</p>
+        </section>
+
+        <form action="api/leads.php" method="post" class="form" aria-labelledby="title">
+            <p class="required-note">Все поля обязательны</p>
+            <fieldset class="fields">
+                <div class="field">
+                    <label for="name">Имя</label>
+                    <input id="name" name="name" autocomplete="name" maxlength="100" required aria-describedby="name-error">
+                    <p class="field-error" id="name-error"></p>
+                </div>
+                <div class="contact-fields">
+                    <div class="field">
+                        <label for="phone">Телефон</label>
+                        <input id="phone" name="phone" type="tel" autocomplete="tel" placeholder="+7 (___) ___-__-__" required aria-describedby="phone-error">
+                        <p class="field-error" id="phone-error"></p>
+                    </div>
+                    <div class="field">
+                        <label for="email">Электронная почта</label>
+                        <input id="email" name="email" type="email" autocomplete="email" maxlength="254" required aria-describedby="email-error">
+                        <p class="field-error" id="email-error"></p>
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="comment">Комментарий</label>
+                    <textarea id="comment" name="comment" rows="4" maxlength="2000" required aria-describedby="comment-error"></textarea>
+                    <p class="field-error" id="comment-error"></p>
+                </div>
+                <button type="submit" disabled>Отправить заявку</button>
+            </fieldset>
+            <p class="notice" id="notice" role="status" aria-live="polite" aria-atomic="true"></p>
+            <noscript><p>Для отправки формы включите JavaScript.</p></noscript>
+        </form>
+    </main>
+</body>
+</html>
