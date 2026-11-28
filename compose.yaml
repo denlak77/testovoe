@@ -10,6 +10,7 @@ services:
       DB_USER: test
       DB_PASSWORD: "${DOCKER_DB_PASSWORD:?Set DOCKER_DB_PASSWORD in .env.docker}"
       BITRIX_WEBHOOK_URL: "${BITRIX_WEBHOOK_URL:-}"
+      ADMIN_PASSWORD: "${ADMIN_PASSWORD:-}"
     depends_on:
       db:
         condition: service_healthy

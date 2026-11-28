@@ -1,0 +1,127 @@
+.admin-login,
+.admin-page {
+    width: min(calc(100% - 2rem), 74rem);
+    margin: clamp(1.5rem, 5vw, 4rem) auto;
+}
+
+.admin-login {
+    width: min(calc(100% - 2rem), 25rem);
+    background: #fff;
+    border: 1px solid #d9deeb;
+    border-radius: 1rem;
+    padding: clamp(1.25rem, 4vw, 2rem);
+}
+
+.admin-login h1,
+.admin-page h1 {
+    font-size: clamp(1.6rem, 4vw, 2.5rem);
+}
+
+.admin-login form {
+    margin-bottom: 1rem;
+}
+
+.admin-login button {
+    margin-top: 1rem;
+}
+
+.admin-header,
+.admin-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.admin-header {
+    margin-bottom: 1.5rem;
+}
+
+.admin-header h1 {
+    margin: 0;
+}
+
+.admin-page a,
+.admin-login a {
+    color: var(--accent);
+}
+
+.admin-table {
+    overflow-x: auto;
+    border: 1px solid #d9deeb;
+    border-radius: .85rem;
+    background: #fff;
+}
+
+.admin-table:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.admin-table table {
+    width: 100%;
+    min-width: 49rem;
+    border-collapse: collapse;
+}
+
+.admin-table th,
+.admin-table td {
+    padding: .95rem;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid #d9deeb;
+    overflow-wrap: anywhere;
+}
+
+.admin-table th {
+    background: #eef0fb;
+}
+
+.admin-table tr:last-child td {
+    border-bottom: 0;
+}
+
+.admin-comment {
+    max-width: 21rem;
+    white-space: pre-wrap;
+}
+
+.admin-table button,
+.admin-header button {
+    width: auto;
+}
+
+.admin-status {
+    display: inline-block;
+    padding: .15rem .5rem;
+    border-radius: .35rem;
+    font-size: .9rem;
+    font-weight: 650;
+    background: #eef0fb;
+}
+
+.admin-status.sent {
+    color: #205842;
+    background: #e9f6ef;
+}
+
+.admin-status.retry,
+.admin-error {
+    color: var(--error);
+    background: #faeef0;
+}
+
+.admin-notice {
+    background: #eef0fb;
+}
+
+.admin-notice,
+.admin-error {
+    padding: .65rem .85rem;
+    border-radius: .5rem;
+}
+
+.admin-pagination {
+    justify-content: flex-start;
+    margin-top: 1rem;
+}

@@ -13,6 +13,11 @@ final class SubmissionConflict extends RuntimeException
 {
 }
 
+function isSubmissionId(string $id): bool
+{
+    return preg_match('/\A[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\z/', $id) === 1;
+}
+
 /** @return array{array<string, string>, array<string, string>} */
 function validateLead(stdClass $input): array
 {
@@ -28,7 +33,7 @@ function validateLead(stdClass $input): array
     $comment = str_replace(["\r\n", "\r"], "\n", $text('comment'));
 
     $errors = [];
-    if (!preg_match('/\A[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\z/', $id)) {
+    if (!isSubmissionId($id)) {
         $errors['submission_id'] = 'Обновите страницу и попробуйте ещё раз.';
     }
     if (!preg_match("/\A[\p{L}\p{M}][\p{L}\p{M}\p{Zs}.'’\-]{0,99}\z/u", $name)) {
@@ -84,31 +89,66 @@ function saveLead(PDO $connection, array $lead): bool
     }
 }
 
-function deliverNewLead(PDO $connection, array $lead): void
+function deliverLead(PDO $connection, string $submissionId, bool $retry = false): string
 {
-    $attempt = $connection->prepare(
-        "UPDATE leads
-         SET attempts = attempts + 1, last_attempt_at = CURRENT_TIMESTAMP, create_started_at = CURRENT_TIMESTAMP
-         WHERE submission_id = ? AND status = 'saved' AND attempts = 0"
-    );
-    $attempt->execute([$lead['submission_id']]);
-    if ($attempt->rowCount() !== 1) {
-        return;
+    $lockName = 'test.lead.' . $submissionId;
+    $lock = $connection->prepare('SELECT GET_LOCK(?, 0)');
+    $lock->execute([$lockName]);
+    if ((int) $lock->fetchColumn() !== 1) {
+        return 'busy';
     }
 
     try {
-        $crmId = createBitrixLead($lead);
-    } catch (\Throwable $error) {
-        $reason = $error instanceof BitrixFailure ? $error->getMessage() : 'crm_internal_error';
-        $retry = $connection->prepare("UPDATE leads SET status = 'retry', last_error = ? WHERE submission_id = ?");
-        $retry->execute([$reason, $lead['submission_id']]);
-        return;
-    }
+        $select = $connection->prepare(
+            'SELECT submission_id, name, phone, email, comment, status, attempts,
+             TIMESTAMPDIFF(SECOND, create_started_at, CURRENT_TIMESTAMP) AS creation_age
+             FROM leads WHERE submission_id = ?'
+        );
+        $select->execute([$submissionId]);
+        $lead = $select->fetch();
+        if ($lead === false) {
+            return 'missing';
+        }
+        if ($lead['status'] === 'sent' || (!$retry && ($lead['status'] !== 'saved' || (int) $lead['attempts'] > 0))) {
+            return $lead['status'];
+        }
 
-    $sent = $connection->prepare(
-        "UPDATE leads
-         SET status = 'sent', crm_id = ?, sent_at = CURRENT_TIMESTAMP, create_started_at = NULL, last_error = NULL
-         WHERE submission_id = ?"
-    );
-    $sent->execute([$crmId, $lead['submission_id']]);
+        $attempt = $connection->prepare(
+            'UPDATE leads SET attempts = attempts + 1, last_attempt_at = CURRENT_TIMESTAMP WHERE submission_id = ?'
+        );
+        $attempt->execute([$submissionId]);
+
+        $startedCreation = false;
+        try {
+            $crmId = $retry ? findBitrixLead($submissionId) : null;
+            if ($crmId === null) {
+                if ($lead['creation_age'] !== null && (int) $lead['creation_age'] < 60) {
+                    throw new BitrixFailure('crm_waiting_confirmation');
+                }
+                $intent = $connection->prepare('UPDATE leads SET create_started_at = CURRENT_TIMESTAMP WHERE submission_id = ?');
+                $intent->execute([$submissionId]);
+                $startedCreation = true;
+                $crmId = createBitrixLead($lead);
+            }
+        } catch (\Throwable $error) {
+            $reason = $error instanceof BitrixFailure ? $error->getMessage() : 'crm_internal_error';
+            $clearIntent = $startedCreation && $error instanceof BitrixFailure && !$error->mayHaveCreated;
+            $failed = $connection->prepare(
+                "UPDATE leads SET status = 'retry', last_error = ?, create_started_at = IF(?, NULL, create_started_at)
+                 WHERE submission_id = ?"
+            );
+            $failed->execute([$reason, (int) $clearIntent, $submissionId]);
+            return $reason === 'crm_waiting_confirmation' ? 'waiting' : 'retry';
+        }
+
+        $sent = $connection->prepare(
+            "UPDATE leads SET status = 'sent', crm_id = ?, sent_at = CURRENT_TIMESTAMP,
+             create_started_at = NULL, last_error = NULL WHERE submission_id = ?"
+        );
+        $sent->execute([$crmId, $submissionId]);
+        return 'sent';
+    } finally {
+        $release = $connection->prepare('SELECT RELEASE_LOCK(?)');
+        $release->execute([$lockName]);
+    }
 }

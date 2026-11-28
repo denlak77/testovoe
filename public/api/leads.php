@@ -64,7 +64,7 @@ try {
 
 if ($created) {
     try {
-        Test\deliverNewLead($connection, $lead);
+        Test\deliverLead($connection, $lead['submission_id']);
     } catch (Throwable $error) {
         error_log('Saved lead delivery could not be recorded (' . get_class($error) . ').');
     }
