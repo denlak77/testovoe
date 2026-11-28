@@ -1,0 +1,8 @@
+**
+!Dockerfile
+!app/
+!app/**
+!public/
+!public/**
+**/.env*
+**/*.log
