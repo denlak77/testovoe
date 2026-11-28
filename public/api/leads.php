@@ -5,6 +5,7 @@ declare(strict_types=1);
 require dirname(__DIR__, 2) . '/app/config.php';
 require dirname(__DIR__, 2) . '/app/lead.php';
 require dirname(__DIR__, 2) . '/app/bitrix.php';
+require dirname(__DIR__, 2) . '/app/priority.php';
 
 function respond(int $status, array $body): void
 {

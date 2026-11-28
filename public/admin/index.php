@@ -5,6 +5,7 @@ declare(strict_types=1);
 require dirname(__DIR__, 2) . '/app/config.php';
 require dirname(__DIR__, 2) . '/app/lead.php';
 require dirname(__DIR__, 2) . '/app/bitrix.php';
+require dirname(__DIR__, 2) . '/app/priority.php';
 
 header('Content-Type: text/html; charset=utf-8');
 header('Cache-Control: no-store');
@@ -112,6 +113,8 @@ $page = 1;
 $pageCount = 1;
 $notice = null;
 $labels = ['saved' => 'Сохранена', 'retry' => 'Нужно повторить', 'sent' => 'Отправлена'];
+$priorities = ['low' => 'Низкий', 'normal' => 'Обычный', 'high' => 'Высокий'];
+$prioritySources = ['ai' => 'AI', 'fallback' => 'По умолчанию'];
 if ($authenticated) {
     $notice = $_SESSION['admin_notice'] ?? null;
     unset($_SESSION['admin_notice']);
@@ -123,7 +126,8 @@ if ($authenticated) {
         $requestedPage = filter_var($_GET['page'] ?? 1, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         $page = min($pageCount, $requestedPage ?: 1);
         $select = $database->prepare(
-            'SELECT id, submission_id, name, phone, email, comment, status, attempts, crm_id, last_error, created_at
+            'SELECT id, submission_id, name, phone, email, comment, priority, priority_source, ai_error,
+             status, attempts, crm_id, last_error, created_at
              FROM leads ORDER BY id DESC LIMIT ? OFFSET ?'
         );
         $select->bindValue(1, $pageSize, PDO::PARAM_INT);
@@ -184,7 +188,7 @@ if ($authenticated) {
                 <table>
                     <thead>
                         <tr><th scope="col">Заявка</th><th scope="col">Контакты</th><th scope="col">Комментарий</th>
-                            <th scope="col">Доставка</th><th scope="col">Действие</th></tr>
+                            <th scope="col">Приоритет</th><th scope="col">Доставка</th><th scope="col">Действие</th></tr>
                     </thead>
                     <tbody>
                     <?php foreach ($rows as $row): ?>
@@ -192,6 +196,15 @@ if ($authenticated) {
                             <td><strong>№<?= escape($row['id']) ?></strong><br><small><?= escape($row['created_at']) ?></small></td>
                             <td><strong><?= escape($row['name']) ?></strong><br><?= escape($row['phone']) ?><br><?= escape($row['email']) ?></td>
                             <td class="admin-comment"><?= escape($row['comment']) ?></td>
+                            <td>
+                                <?php if ($row['priority_source'] === 'pending'): ?>
+                                    <small>Не рассчитан</small>
+                                <?php else: ?>
+                                    <strong><?= escape($priorities[$row['priority']]) ?></strong><br>
+                                    <small><?= escape($prioritySources[$row['priority_source']]) ?></small>
+                                    <?php if ($row['ai_error'] !== null): ?><div><code><?= escape($row['ai_error']) ?></code></div><?php endif; ?>
+                                <?php endif; ?>
+                            </td>
                             <td>
                                 <span class="admin-status <?= escape($row['status']) ?>"><?= escape($labels[$row['status']]) ?></span>
                                 <?php if ($row['crm_id'] !== null): ?><div>Лид №<?= escape($row['crm_id']) ?></div><?php endif; ?>

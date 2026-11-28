@@ -100,7 +100,7 @@ function deliverLead(PDO $connection, string $submissionId, bool $retry = false)
 
     try {
         $select = $connection->prepare(
-            'SELECT submission_id, name, phone, email, comment, status, attempts,
+            'SELECT submission_id, name, phone, email, comment, status, attempts, priority_source,
              TIMESTAMPDIFF(SECOND, create_started_at, CURRENT_TIMESTAMP) AS creation_age
              FROM leads WHERE submission_id = ?'
         );
@@ -111,6 +111,10 @@ function deliverLead(PDO $connection, string $submissionId, bool $retry = false)
         }
         if ($lead['status'] === 'sent' || (!$retry && ($lead['status'] !== 'saved' || (int) $lead['attempts'] > 0))) {
             return $lead['status'];
+        }
+
+        if ($lead['priority_source'] === 'pending') {
+            resolveLeadPriority($connection, $submissionId, $lead['comment']);
         }
 
         $attempt = $connection->prepare(

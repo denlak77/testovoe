@@ -92,7 +92,7 @@ form.addEventListener("submit", async (event) => {
     showNotice("pending", "Отправляем заявку…");
 
     const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 12000);
+    const timeout = window.setTimeout(() => controller.abort(), 28000);
     let firstInvalidField = null;
     try {
         if (activeId === null) {
